@@ -14,9 +14,36 @@
   <main>
     <h1>Can a robot plan ahead?</h1>
     <p>
-      Watch a warehouse robot imagine routes through moving traffic. Compare its
-      decisions with reactive navigation and A*.
+      WorldSim tests whether a robot can deliver a package more safely by
+      predicting where forklifts will move next. The robot drives itself.
     </p>
+    <section id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Your first delivery</h2>
+      <ol>
+        <li><b>Start with the defaults</b>
+          Click <b>Launch simulation</b> below the map. Follow the white robot
+          to the <em>◆ pickup</em>, then to the <i>▣ delivery station</i>.</li>
+        <li><b>Watch the plan change</b>
+          The dashed cyan line shows the robot’s plan. Blue lines show other
+          routes it considered. The white trail shows where it actually went.</li>
+        <li><b>Try a comparison</b>
+          Click <b>Compare</b>, then <b>Play</b>. Three robots face the same
+          traffic. Which ones deliver safely? Which takes the fewest steps?</li>
+      </ol>
+      <details>
+        <summary>How do the three robots decide where to go?</summary>
+        <dl>
+          <dt>Reactive</dt><dd>Chooses the next move by looking at nearby hazards and the direction of the goal.</dd>
+          <dt>A*</dt><dd>Finds a short route around shelves and the current positions of forklifts. It checks the route again after each move.</dd>
+          <dt>World Model</dt><dd>Uses patterns learned from past trips to predict forklift movements. It compares possible routes, takes one step and updates its plan.</dd>
+        </dl>
+        <p>Try <b>Pause</b>, then <b>Step</b> to advance one tick at a time.
+          A tick is one turn in the simulation. The run ends with a delivery,
+          a collision or a timeout after 90 ticks.</p>
+        <p>One trip can be lucky. See <a href="#research">Research results</a>
+          to compare delivery and collision rates across many trips.</p>
+      </details>
+    </section>
     <section id="lab">
       <div class="bar">
         <b>Simulation lab</b

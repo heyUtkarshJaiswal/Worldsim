@@ -363,3 +363,52 @@ dialog::backdrop {
 #fail {
   margin-block: 4px;
 }
+
+#guide {
+  margin-bottom: 18px;
+  padding: 16px 20px;
+}
+#guide h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+#guide ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding-left: 20px;
+  gap: 12px 40px;
+}
+#guide li, #guide dd, #guide p {
+  color: #b6c8da;
+  font-size: 14px;
+}
+#guide li::marker, #guide summary, #guide a {
+  color: var(--cyan);
+}
+#guide li > b:first-child {
+  display: block;
+  color: #eff6fc;
+  margin-bottom: 3px;
+}
+#guide details {
+  padding: 12px 0 0;
+  font-size: 14px;
+}
+#guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+}
+#guide dd, #guide p {
+  margin: 0;
+}
+#guide p + p {
+  margin-top: 8px;
+}
+@media (max-width: 850px) {
+  #guide ol, #guide dl {
+    grid-template-columns: 1fr;
+  }
+}
