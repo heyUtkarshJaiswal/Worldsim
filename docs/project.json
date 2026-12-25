@@ -1,0 +1,7 @@
+{
+  "title": "WorldSim",
+  "summary": "Can a robot predict its way through warehouse traffic? Compare three navigation strategies and replay the moments when a forecast goes wrong.",
+  "technology": ["JavaScript", "Python", "Model predictive control"],
+  "repository": "https://github.com/heyUtkarshJaiswal/Worldsim",
+  "image": "preview.png"
+}

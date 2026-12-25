@@ -52,7 +52,7 @@ The default model delivered 255/320 vs 241/320 for A*. The confidence interval i
 
 Utkarsh Jaiswal · AI-assisted student project. Codex generated substantial implementation, experiment and writing drafts. Results come from executed simulations.
 
-## Private review · v0.2.0
+## Additional experiments · v0.2.0
 
 Run `npm run study` to repeat the additional 2,800 trials and calibration analysis. Scroll to the dropout chart and select 75% to inspect a failure case. [Read the follow-up](REPORT.md#follow-up-study--observation-loss-and-model-confidence).
 
