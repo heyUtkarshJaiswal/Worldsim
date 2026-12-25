@@ -1,5 +1,7 @@
 # <img src="docs/logo.svg" width="32" alt=""> WorldSim — Predictive Intelligence for Autonomous Agents
 
+[Launch WorldSim](https://heyutkarshjaiswal.github.io/Worldsim/) · [Portfolio](https://utkarshjaiswal.pages.dev) · [LinkedIn](https://www.linkedin.com/in/utkarshjaiswal-ai-engineer/)
+
 Can a delivery robot do better by predicting traffic? This student research prototype compares a reactive policy, replanning A* and model predictive control (MPC) under identical seeded conditions. Inspired by Satyajith (Jith M) Mundakkal's suggestion to study world models.
 
 ![Simulation and forecast paths](docs/preview.png)
