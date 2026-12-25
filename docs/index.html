@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>WorldSim · Predictive Intelligence</title
+  ><link rel="icon" href="logo.svg" /><link rel="stylesheet" href="style.css" />
+  <header>
+    <strong><img src="logo.svg" width="30" /> WorldSim</strong
+    ><a href="#lab">Simulation</a><a href="#research">Research</a
+    ><a href="#method">Architecture</a
+    ><a href="https://github.com/heyUtkarshJaiswal/Worldsim">GitHub</a>
+  </header>
+  <main>
+    <small
+      >01 &nbsp; / &nbsp; AUTONOMOUS SYSTEMS &nbsp; • &nbsp; RESEARCH
+      DEMO</small
+    >
+    <h1>Can a robot plan ahead?</h1>
+    <p>
+      Watch a warehouse robot imagine routes through moving traffic. Compare its
+      decisions with reactive navigation and A*.
+    </p>
+    <section id="lab">
+      <div class="bar">
+        <b>Simulation lab</b
+        ><select id="scenario" aria-label="Scenario"></select
+        ><select id="agent" aria-label="Agent"></select
+        ><button id="compare">Compare</button
+        ><button id="full" aria-label="Fullscreen">Full</button>
+      </div>
+      <div class="layout">
+        <article>
+          <div id="maps"></div>
+          <div class="bar">
+            <button id="run">Launch simulation</button
+            ><button id="next">Step</button><button id="reset">Reset</button
+            ><input
+              id="time"
+              type="range"
+              min="0"
+              max="0"
+              value="0"
+              aria-label="Timeline"
+            /><span id="tick"></span>
+          </div>
+          <div class="key">
+            ● Robot &nbsp; <em>◆ Pickup</em> &nbsp; <i>▣ Delivery</i> &nbsp;
+            <u>▰ Traffic</u> &nbsp; <em>┄ Forecast</em>
+          </div>
+        </article>
+        <aside>
+          <small>CONTROL PANEL</small>
+          <label
+            >Seed
+            <input
+              type="number"
+              id="seed"
+              value="184"
+              min="0"
+              max="999999" /></label
+          ><button id="newmap">New warehouse ↻</button>
+          <label
+            >Traffic <input type="range" min="1" max="10" value="5" id="count"
+          /></label>
+          <label
+            >Speed
+            <select id="speed">
+              <option>1</option>
+              <option>2</option>
+              <option>4</option>
+            </select>
+            ×</label
+          >
+          <label
+            >Horizon <input type="range" min="1" max="8" value="5" id="h"
+          /></label>
+          <label
+            >Dropout %
+            <input type="range" min="0" max="90" value="0" id="noise"
+          /></label>
+          <label
+            >Imagination Mode <input type="checkbox" checked id="imagine"
+          /></label>
+          <label
+            >Uncertainty cost <input type="checkbox" checked id="aware"
+          /></label>
+          <label>Safety hold <input type="checkbox" id="safe" /></label>
+          <label
+            >Click map
+            <select id="edit">
+              <option>Barrier</option>
+              <option>Destination</option>
+            </select></label
+          >
+          <button id="fail">Failure lab ↗</button>
+        </aside>
+      </div>
+      <details open>
+        <summary>Decision inspector</summary>
+        <div class="bar">
+          <select aria-label="Forecast view" id="view">
+            <option>Current</option>
+            <option>Predicted</option>
+            <option>Recorded</option>
+            <option>Error overlay</option></select
+          ><label
+            >Look ahead
+            <input type="range" min="1" max="5" value="1" id="offset" /></label
+          ><span id="delta"></span>
+        </div>
+        <div id="inspect"></div>
+      </details>
+      <details>
+        <summary>Governance · action log</summary>
+        <p>
+          Safety hold vetoes moves within one cell of visible traffic. Waiting
+          can still cause a crash. Pause for manual intervention.
+        </p>
+        <pre id="log"></pre>
+        <button id="save">Download audit</button>
+      </details>
+    </section>
+    <div class="bar" id="research">
+      <h2>Research results</h2>
+      <select id="filter" aria-label="Filter results"></select
+      ><a download href="results.json">Raw JSON ↓</a>
+    </div>
+    <p>
+      40 matched seeds per scenario · 90 tick limit · 7 configurations. Delivery
+      time and efficiency include successful runs only.
+    </p>
+    <section id="charts"></section>
+    <h2 id="method">Inside the model</h2>
+    <section id="architecture"></section>
+    <h2>About the study</h2>
+    <p>
+      Utkarsh Jaiswal · Inspired by a suggestion from Satyajith (Jith M)
+      Mundakkal to explore world models. This student experiment tests whether
+      learning traffic dynamics helps a delivery robot. Sensor loss can erase
+      the advantage. Simplified horizontal traffic and known robot controls
+      limit generalisation. No industrial safety certification.
+    </p>
+    <p>
+      <a href="https://arxiv.org/abs/1803.10122">World Models</a> ·
+      <a href="https://arxiv.org/abs/1811.04551">PlaNet</a> ·
+      <a href="https://arxiv.org/abs/1912.01603">Dreamer</a> ·
+      <a href="https://arxiv.org/abs/2301.04104">DreamerV3</a> ·
+      <a href="https://arxiv.org/abs/2506.09985">V-JEPA 2</a> ·
+      <a href="https://arxiv.org/abs/1805.12114">PETS</a>
+    </p>
+  </main>
+  <script type="module" src="app.js"></script>
+</html>
