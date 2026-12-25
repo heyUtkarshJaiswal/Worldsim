@@ -1,7 +1,7 @@
-# Continue WorldSim
+# WorldSim v0.2.0
 
-Read PROJECT_CONTEXT.md, PROGRESS.md, EXPERIMENTS.md and REPORT.md. Keep private pending explicit release. In the existing Worldsim checkout run npm test and npm start. Open the server printed by Python. Compare seed 184 in Dynamic, run, rewind and inspect Error overlay.
+Keep private. Before making public, remind Utkarsh about the intentionally blank LinkedIn and portfolio links and obtain release approval. GitHub Pages is off.
 
-docs/engine.js contains simulator and planners. docs/app.js binds controls and history. docs/render.js draws the warehouse. train.py calls Node for experience and writes docs/model.json. benchmark.js writes docs/results.json. summary.py computes the paired interval and chart. If changing dynamics rerun npm run train, npm run bench, python3 summary.py and npm test. Update all measured claims, screenshot and version archive.
+Read PROGRESS.md, PROJECT_CONTEXT.md, EXPERIMENTS.md and REPORT.md. From the existing checkout run npm test and npm start. In another shell run python3 browser_test.py with Playwright. Test real Safari on Mac and iPhone, especially dragging, modal review, chart inspection, audit downloads and fullscreen. Linux WebKit download was denied.
 
-Next implement human review and restricted zones, add safety regression tests, then run a controlled noise sweep and inspect Safari. Request verified personal links before adding them. After approval publish main /docs via GitHub Pages and verify assets and inference on the published URL. The current integration returned HTTP 403 on Pages metadata. Check Pages administration access at release.
+docs/engine.js implements simulator and policies. docs/app.js handles replay, edits and review. docs/render.js draws the floor. Rebuild with npm run train, npm run bench, python3 summary.py and npm run study. Update measured claims after any changes. Preserve the held-out layout splits. Future research should vary forecast corruption separately from sensor dropout and test interactive traffic.

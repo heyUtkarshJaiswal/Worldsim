@@ -5,7 +5,7 @@ import {
   scenarios,
   W,
   H,
-  decide,
+  connected,
   dist,
 } from "./engine.js";
 import { draw } from "./render.js";
@@ -29,6 +29,8 @@ let types,
   timer,
   compare = false;
 const config = () => ({
+  interactive: true,
+  period: val("pace"),
   h: val("h"),
   aware: $("aware").checked,
   safe: $("safe").checked,
@@ -43,6 +45,7 @@ function reset() {
   pause();
   types = compare ? [0, 1, 2] : [val("agent")];
   at = 0;
+  $("notice").textContent = "";
   history = [
     types.map(() => create(val("seed"), val("scenario"), val("count"))),
   ];
@@ -52,32 +55,84 @@ function reset() {
         "<figure><canvas width=1020 height=660></canvas><figcaption></figcaption></figure>",
     )
     .join("");
-  document.querySelectorAll("canvas").forEach(
-    (canvas) =>
-      (canvas.onclick = (e) => {
-        pause();
-        let p =
-          Math.floor((e.offsetX / canvas.clientWidth) * W) +
-          W * Math.floor((e.offsetY / canvas.clientHeight) * H);
-        if (
-          history[at].some((s) =>
-            [s.p, s.pick, s.goal, ...s.fleet.map((a) => a.p)].includes(p),
-          )
+  document.querySelectorAll("canvas").forEach((canvas) => {
+    let start = null;
+    const cell = (e) =>
+      Math.floor((e.offsetX / canvas.clientWidth) * W) +
+      W * Math.floor((e.offsetY / canvas.clientHeight) * H);
+    canvas.onpointerdown = (e) => {
+      if ($("view").selectedIndex) return;
+      pause();
+      start = cell(e);
+      canvas.setPointerCapture(e.pointerId);
+    };
+    canvas.onpointercancel = () => (start = null);
+    canvas.onpointerup = (e) => {
+      if (start === null) return;
+      const p = cell(e),
+        from = start;
+      start = null;
+      if (
+        e.offsetX < 0 ||
+        e.offsetY < 0 ||
+        e.offsetX >= canvas.clientWidth ||
+        e.offsetY >= canvas.clientHeight
+      )
+        return;
+      const states = history[at],
+        first = states[0];
+      let kind = ["walls", "goal", "zones", "workers"][$("edit").selectedIndex];
+      const object = (q) =>
+        first.goal === q
+          ? "goal"
+          : ["walls", "workers", "zones"].find((k) => first[k].has(q));
+      if (from !== p) {
+        kind = object(from);
+        if (!kind || object(p)) return;
+      } else if (object(p) && object(p) !== kind) return;
+      if (
+        states.some((s) =>
+          [170, s.p, s.pick, ...s.fleet.map((a) => a.p)].includes(p),
         )
-          return;
-        for (let s of history[at]) {
-          if ($("edit").selectedIndex) {
-            if (!s.walls.has(p)) s.goal = p;
-          } else if (s.walls.has(p)) s.walls.delete(p);
-          else s.walls.add(p);
+      )
+        return;
+      const edits = states.map((s) => ({
+        ...s,
+        walls: new Set(s.walls),
+        zones: new Set(s.zones),
+        workers: new Set(s.workers),
+      }));
+      for (const s of edits) {
+        if (kind === "goal") s.goal = p;
+        else if (from === p && s[kind].has(p)) s[kind].delete(p);
+        else {
+          s[kind].delete(from);
+          s[kind].add(p);
         }
-        history.length = at + 1;
-        render();
-      }),
-  );
+      }
+      if (!edits.every(connected)) {
+        $("notice").textContent = "Edit blocked · keep stations reachable";
+        return;
+      }
+      $("notice").textContent = "";
+      history[at] = edits;
+      history.length = at + 1;
+      render();
+    };
+  });
   render();
 }
+let frame;
 function render() {
+  cancelAnimationFrame(frame);
+  const scenes = [];
+  $("mission").textContent = history[at][0].charging
+    ? "CHARGING ROUTE"
+    : history[at][0].loaded
+      ? "02 / DELIVER"
+      : "01 / COLLECT";
+  $("delta").textContent = "";
+
   $("time").max = history.length - 1;
   $("time").value = at;
   $("tick").textContent = "T + " + at;
@@ -89,7 +144,7 @@ function render() {
     let plan = s.status === "Running" ? history[at + 1]?.[i].plan : null;
     if (!plan && s.status === "Running" && types[i] === 2) {
       let copy = structuredClone(s);
-      step(copy, 2, model, config());
+      step(copy, 2, model, { ...config(), preview: true });
       plan = copy.plan;
     }
     let displayed = s,
@@ -124,6 +179,8 @@ function render() {
       }
     }
     draw(figure.firstChild, displayed, overlay);
+    if (timer && at && displayed === s && $("view").selectedIndex === 0)
+      scenes.push([figure.firstChild, s, overlay, history[at - 1][i]]);
     figure.lastChild.textContent =
       name +
       "  ·  " +
@@ -138,7 +195,9 @@ function render() {
           : "To pickup") +
       "  ·  " +
       s.audit.filter((a) => a.decision === "Hold").length +
-      " holds";
+      " holds · " +
+      s.energy +
+      "% battery";
     if (plan?.beam) {
       let scores = plan.beam
         .slice(0, 5)
@@ -167,19 +226,52 @@ function render() {
         .join("\n") +
       "\n";
   });
+  if (
+    scenes.length &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const t = performance.now(),
+      duration = 320 / val("speed");
+    function paint() {
+      const u = Math.min(1, (performance.now() - t) / duration);
+      for (const scene of scenes) draw(...scene, u * u * (3 - 2 * u));
+      if (u < 1) frame = requestAnimationFrame(paint);
+    }
+    paint();
+  }
 }
-function advance() {
+function advance(responses = {}) {
+  let request;
   if (at === history.length - 1) {
     let states = history[at].map((s, i) => {
       let copy = {
         ...s,
         audit: [...s.audit],
         trail: [...s.trail],
+        workers: new Set(s.workers),
+        zones: new Set(s.zones),
         walls: new Set(s.walls),
       };
-      step(copy, types[i], model, config());
+      let pending = step(copy, types[i], model, {
+        ...config(),
+        response: responses[i],
+      });
+      if (pending && !request) request = { i, ...pending };
       return copy;
     });
+    if (request) {
+      pause();
+      const { i, rule, q } = request;
+      $("reason").textContent =
+        agents[types[i]] + " · " + rule + " · cell " + q;
+      for (const choice of ["Approve", "Reject"])
+        $(choice.toLowerCase()).onclick = () => {
+          $("review").close();
+          advance({ ...responses, [i]: choice });
+        };
+      $("review").showModal();
+      return;
+    }
     history.push(states);
   }
   at++;
@@ -199,6 +291,13 @@ $("run").onclick = () => {
 $("next").onclick = () => {
   pause();
   if (history[at].some((s) => s.status === "Running")) advance();
+};
+$("charge").onclick = () => {
+  pause();
+  history.length = at + 1;
+  for (let s of history[at])
+    if (s.status === "Running") s.charging = s.p !== 170 && !s.charging;
+  render();
 };
 $("reset").onclick = reset;
 $("time").oninput = () => {
@@ -230,7 +329,7 @@ $("fail").onclick = () => {
   );
 };
 for (let id of ["agent", "count", "seed"]) $(id).onchange = reset;
-for (let id of ["aware", "safe", "noise", "h"])
+for (let id of ["aware", "safe", "noise", "h", "pace"])
   $(id).onchange = () => {
     history.length = at + 1;
     render();
@@ -339,3 +438,45 @@ function chart() {
 }
 $("filter").onchange = chart;
 chart();
+
+const { results, profiles, calibration } = await (
+  await fetch("study.json")
+).json();
+const colors = ["#edb470", "#918aff", "#55edef", "#a6b5bf"];
+const lines = profiles
+  .map(
+    ({ name }, i) =>
+      `<polyline fill="none" stroke="${colors[i]}" stroke-width="3" points="${results.map((r) => [45 + 6 * r.noise * 100, 220 - 2 * r.success[i]]).join(" ")}"/>`,
+  )
+  .join("");
+$("study").innerHTML =
+  `<small>REPLICATION / 2,800 RUNS</small><h3>What happens when sensors miss traffic?</h3>
+<p>Each point uses the same 100 new dynamic layouts. Persistence runs the same search assuming stationary, certain traffic. Select a dropout level to inspect the paired results.</p>
+${profiles.map(({ name }, i) => `<span style="color:${colors[i]}">● ${name} &nbsp;</span>`).join("")}
+<svg role="img" aria-label="Delivery percentage by dropout" viewBox="0 0 680 260">
+${[0, 25, 50, 75, 100].map((n) => `<path stroke="#304455" d="M45 ${220 - 2 * n}h600"/><text fill="white" y="${225 - 2 * n}">${n}%</text><text fill="#adc3d5" x="${45 + n * 6}" text-anchor="middle" y="248">${n}%</text>`).join("")}
+${lines}<path id="marker" stroke="#fff" stroke-dasharray="3 5" /></svg>
+<label>Sensor dropout<select id="level"></select></label><p id="paired"></p>
+<details open><summary>How reliable is the model’s confidence?</summary>
+<p>15,000 vehicle transitions per regime. Lower is better for both expected calibration error and multiclass Brier score.</p>
+<table><tr><th>Dynamics</th><th>Calibration gap</th><th>Brier</th></tr>
+${calibration.map((c) => `<tr><td>${scenarios[c.scenario]}</td><td>${(100 * c.ece).toFixed(2)} points</td><td>${c.brier.toFixed(3)}</td></tr>`).join("")}</table></details>
+<details><summary>Compute profile · 700 runs per controller</summary><p>CPU seconds include simulation. Memory is the cumulative Node process peak after each batch, in execution order.</p>
+${profiles.map((p) => `<p>${p.name} · ${p.cpuSeconds.toFixed(3)} CPU s · ${(p.processPeakKiB / 1024).toFixed(1)} MiB peak</p>`).join("")}</details>
+<a href="study.json" download>Download replication data ↓</a>`;
+menu(
+  "level",
+  results.map((r) => r.noise * 100 + "%"),
+);
+$("level").onchange = () => {
+  const r = results[val("level")];
+  $("marker").setAttribute("d", "M" + (45 + r.noise * 600) + " 20v200");
+  $("paired").textContent =
+    profiles.map((p, i) => p.name + " " + r.success[i] + "%").join(" · ") +
+    ". Model minus A* " +
+    (r.success[2] - r.success[1]) +
+    " percentage points (pointwise 95% paired bootstrap interval " +
+    r.vsAstar.join(" to ") +
+    ").";
+};
+$("level").onchange();

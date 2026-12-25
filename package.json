@@ -1,12 +1,13 @@
 {
   "name": "worldsim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000 --bind 127.0.0.1 --directory docs",
     "train": "python3 train.py",
     "test": "node --test",
+    "study": "node study.js",
     "bench": "node benchmark.js"
   }
 }

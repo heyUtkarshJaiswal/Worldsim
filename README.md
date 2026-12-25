@@ -51,3 +51,11 @@ The default model delivered 255/320 vs 241/320 for A*. The confidence interval i
 [World Models](https://arxiv.org/abs/1803.10122) · [PlaNet](https://arxiv.org/abs/1811.04551) · [Dreamer](https://arxiv.org/abs/1912.01603) · [DreamerV3](https://arxiv.org/abs/2301.04104) · [V-JEPA 2](https://arxiv.org/abs/2506.09985) · [PETS](https://arxiv.org/abs/1805.12114)
 
 Utkarsh Jaiswal · AI-assisted student project. Codex generated substantial implementation, experiment and writing drafts. Results come from executed simulations.
+
+## Private review · v0.2.0
+
+Run `npm run study` to repeat the additional 2,800 trials and calibration analysis. Scroll to the dropout chart and select 75% to inspect a failure case. [Read the follow-up](REPORT.md#follow-up-study--observation-loss-and-model-confidence).
+
+In Current view, place a worker or stripe a restricted cell using Click map. Drag objects to reposition them. Safety hold pauses restricted or uncertain moves for approval. Reject holds for one tick and excludes that proposal on the next plan. Close traffic or workers trigger automatic holds. Robot pace changes movement frequency while playback controls wall time. Visit charger adds a waypoint and restores the battery on arrival. The battery is illustrative and starts above the episode move limit.
+
+For optional UI tests install Python Playwright and its browser binaries in a development environment. With npm start running, run `python3 browser_test.py` or `ENGINE=webkit python3 browser_test.py`. Real Safari testing remains separate.

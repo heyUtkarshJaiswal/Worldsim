@@ -71,3 +71,87 @@ test("replicate stored trials for each scenario and controller", () => {
     assert.equal(s.t, row.ticks);
   }
 });
+
+test("review blocks time, rejection reroutes, approval is logged", () => {
+  const cfg = { safe: true, interactive: true };
+  for (let response of ["Approve", "Reject"]) {
+    const s = create(184, 0);
+    s.zones.add(1);
+    assert.equal(step(s, 0, model, cfg).q, 1);
+    assert.equal(s.t, 0);
+    step(s, 0, model, { ...cfg, response });
+    assert.equal(s.audit[0].decision, response);
+    assert.equal(s.p, response === "Approve" ? 1 : 0);
+    if (response === "Reject") {
+      step(s, 0, model, cfg);
+      assert.equal(s.p, 17);
+    }
+  }
+});
+test("worker buffer cannot be overridden by supervisor", () => {
+  const s = create(184, 0);
+  s.workers.add(2);
+  step(s, 0, model, { safe: true, interactive: true, response: "Approve" });
+  assert.equal(s.p, 0);
+  assert.equal(s.audit[0].decision, "Hold");
+});
+test("pace limits robot without retiming traffic", () => {
+  const a = create(184),
+    b = create(184);
+  for (let i = 0; i < 2; i++) {
+    step(a, 2, model, { period: 2 });
+    step(b, 2, model);
+  }
+  assert.equal(a.trail[1], a.trail[2]);
+  assert.deepEqual(a.fleet, b.fleet);
+});
+test("noise trials paired on unseen layouts, no forecast advantage at total dropout", () => {
+  const { rows, results, calibration } = JSON.parse(
+    fs.readFileSync("docs/study.json"),
+  );
+  const maps = new Set(
+    Array.from({ length: 256 }, (_, i) => JSON.stringify([...create(i).walls])),
+  );
+  assert.equal(maps.size, 256);
+  assert.equal(rows.length, 2800);
+  for (let { noise, success } of results) {
+    const baseline = rows
+      .filter((r) => r.noise === noise && r.name === "Reactive")
+      .map((r) => r.seed);
+    assert.equal(new Set(baseline).size, 100);
+    for (let seed of baseline)
+      assert(
+        seed > 80 &&
+          !(seed >= 101 && seed <= 112) &&
+          !(seed >= 151 && seed <= 162) &&
+          !(seed >= 180 && seed <= 219),
+      );
+    for (let [i, name] of [...agents, "Persistence"].entries()) {
+      let trials = rows.filter((r) => r.name === name && r.noise === noise);
+      assert.deepEqual(
+        trials.map((r) => r.seed),
+        baseline,
+      );
+      assert.equal(
+        success[i],
+        trials.filter((r) => r.status === "Delivered").length,
+      );
+    }
+  }
+  for (let c of calibration)
+    assert.equal(
+      c.bins.reduce((z, b) => z + b.n, 0),
+      15000,
+    );
+  assert.equal(results.at(-1).success[2], results.at(-1).success[3]);
+});
+test("charging route restores energy and resumes delivery", () => {
+  const s = create(184, 0);
+  s.charging = true;
+  for (let i = 0; i < 10; i++) step(s, 1, model);
+  assert.equal(s.p, 170);
+  assert.equal(s.energy, 100);
+  assert.equal(s.charging, false);
+  while (s.status === "Running") step(s, 1, model);
+  assert.equal(s.status, "Delivered");
+});

@@ -31,6 +31,9 @@
       </div>
       <div class="layout">
         <article>
+          <div class="strip">
+            WH / 01 &nbsp; • &nbsp; SORTING FLOOR <span id="mission"></span>
+          </div>
           <div id="maps"></div>
           <div class="bar">
             <button id="run">Launch simulation</button
@@ -48,7 +51,19 @@
             ● Robot &nbsp; <em>◆ Pickup</em> &nbsp; <i>▣ Delivery</i> &nbsp;
             <u>▰ Traffic</u> &nbsp; <em>┄ Forecast</em>
           </div>
+          <output id="notice" role="status"></output>
+          <p class="tip">
+            Click to edit or drag a shelf, worker, zone or destination. Enable
+            Safety hold to review restricted entry and uncertain moves.
+          </p>
         </article>
+        <dialog id="review">
+          <small>SUPERVISOR REVIEW</small>
+          <h3 id="reason"></h3>
+          <p>Authorise this tick or hold and request a new route.</p>
+          <button id="approve">Approve</button>
+          <button id="reject">Reject &amp; replan</button>
+        </dialog>
         <aside>
           <small>CONTROL PANEL</small>
           <label
@@ -64,7 +79,7 @@
             >Traffic <input type="range" min="1" max="10" value="5" id="count"
           /></label>
           <label
-            >Speed
+            >Playback
             <select id="speed">
               <option>1</option>
               <option>2</option>
@@ -85,14 +100,23 @@
           <label
             >Uncertainty cost <input type="checkbox" checked id="aware"
           /></label>
-          <label>Safety hold <input type="checkbox" id="safe" /></label>
+          <label
+            >Robot pace<select id="pace">
+              <option value="1">Full</option>
+              <option value="2">½ speed</option>
+              <option value="3">⅓ speed</option>
+            </select></label
+          ><label>Safety hold <input type="checkbox" id="safe" /></label>
           <label
             >Click map
             <select id="edit">
               <option>Barrier</option>
               <option>Destination</option>
+              <option>Restricted</option>
+              <option>Worker</option>
             </select></label
           >
+          <button id="charge">Visit charger</button>
           <button id="fail">Failure lab ↗</button>
         </aside>
       </div>
@@ -114,8 +138,10 @@
       <details>
         <summary>Governance · action log</summary>
         <p>
-          Safety hold vetoes moves within one cell of visible traffic. Waiting
-          can still cause a crash. Pause for manual intervention.
+          Safety hold vetoes moves within one cell of visible traffic or
+          workers. Restricted entry and ambiguous nearby forecasts require
+          supervisor approval. Rejection blocks that proposal on the next tick.
+          Waiting can still cause a crash. Pause for manual intervention.
         </p>
         <pre id="log"></pre>
         <button id="save">Download audit</button>
@@ -131,6 +157,7 @@
       time and efficiency include successful runs only.
     </p>
     <section id="charts"></section>
+    <section id="study"></section>
     <h2 id="method">Inside the model</h2>
     <section id="architecture"></section>
     <h2>About the study</h2>

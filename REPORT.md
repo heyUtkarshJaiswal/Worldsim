@@ -32,3 +32,23 @@ Two-step and eight-step MPC delivered 264 and 263 packages. Removing the uncerta
 ## Conclusion and future work
 
 Forecasting helped in some settings. A* was faster and sometimes more successful. The controller also differs in search and cost, so the comparison cannot attribute all gains to learning. Add identical-search persistence and oracle controls, test continuous noise levels and repeat on new seeds. Validate calibration and multi-robot interactions before drawing conclusions outside this simulator.
+
+## Follow-up study · observation loss and model confidence
+
+On 100 unused layouts per row, each entry is the number of completed deliveries. The last column gives the five-step learned planner's advantage over A* in percentage points with pointwise 95% paired bootstrap intervals.
+
+| Dropout | Reactive | A* | Learned | Persistence | Difference |
+|---|---:|---:|---:|---:|---:|
+| 0% |67|68|83|51|+15 [3, 27]|
+| 10% |61|72|78|47|+6 [−5, 17]|
+| 20% |55|72|72|44|0 [−11, 11]|
+| 35% |44|66|68|39|+2 [−8, 13]|
+| 50% |33|63|59|27|−4 [−14, 6]|
+| 75% |20|52|38|22|−14 [−25, −3]|
+| 100% |4|46|4|4|−42 [−52, −32]|
+
+The earlier 35% dropout disadvantage did not repeat. At total dropout the two beam planners coincide. Their gap to A* then reflects path selection with traffic invisible, so the loss cannot be blamed solely on incorrect predictions. No exact crossover is established.
+
+Expected calibration error grew from 0.36 percentage points in normal traffic to 22.96 under shift and 48.02 under extreme reversals. Corresponding Brier scores were 0.351, 0.556 and 0.913. The model can sound confident as accuracy collapses. An ambiguity-based review trigger alone cannot reliably detect a changed environment.
+
+[Follow-up raw data and compute profile](docs/study.json) · [Protocol](EXPERIMENTS.md)

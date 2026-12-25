@@ -48,6 +48,9 @@ export function create(seed, scenario = 1, count = 5) {
     goal: 186,
     t: 0,
     loaded: false,
+    energy: 100,
+    zones: new Set(),
+    workers: new Set(),
     trail: [0],
     audit: [],
     status: "Running",
@@ -63,8 +66,12 @@ function advance(s, r) {
   return s.fleet.map(({ p, v }) => {
     let z = r();
     if (z < (s.scenario === 7 ? 0.95 : s.scenario >= 6 ? 0.52 : 0.07)) v = -v;
-    if (!legal(p, p + v, s.walls)) v = -v;
-    if (r() < (s.scenario >= 6 ? 0.05 : 0.18) || !legal(p, p + v, s.walls))
+    if (!legal(p, p + v, s.walls) || s.workers.has(p + v)) v = -v;
+    if (
+      r() < (s.scenario >= 6 ? 0.05 : 0.18) ||
+      !legal(p, p + v, s.walls) ||
+      s.workers.has(p + v)
+    )
       return { p, v };
     return { p: p + v, v };
   });
@@ -120,8 +127,13 @@ function astar(o, target) {
   }
   return 0 + o.p;
 }
-export function decide(o, type, model, { h = 5, aware = true } = {}) {
-  let target = o.loaded ? o.goal : o.pick;
+export function decide(
+  o,
+  type,
+  model,
+  { h = 5, aware = true, period = 1 } = {},
+) {
+  let target = o.charging ? 170 : o.loaded ? o.goal : o.pick;
   let visits = (q) => o.trail.slice(-18).filter((p) => p === q).length;
   if (type === 0) {
     let score = (q) =>
@@ -134,11 +146,13 @@ export function decide(o, type, model, { h = 5, aware = true } = {}) {
   if (type === 1) return { q: astar(o, target) };
   let future = forecast(o, model, h),
     beam = [{ path: [o.p], cost: 0 }];
-  for (let fleet of future) {
+  for (let [depth, fleet] of future.entries()) {
     let next = [];
     for (let b of beam) {
       let p = b.path.at(-1);
-      for (let q of p === target ? [p] : options(p, o.walls)) {
+      for (let q of p === target || (o.t + depth) % period !== 0
+        ? [p]
+        : options(p, o.walls)) {
         let hit = fleet.some((a) => a.p === q || (a.p === p && a.from === q));
         let risk = fleet.reduce((s, a) => s + (dist(q, a.p) <= 1 ? a.u : 0), 0);
         let cost =
@@ -169,6 +183,7 @@ export function step(s, type, model, cfg = {}) {
     noise = random(s.seed * 7919 + 733 * s.t + 999);
   let o = {
     ...s,
+    walls: new Set([...s.walls, ...s.workers, ...(s.denied ?? [])]),
     fleet: s.fleet.filter(
       () => noise() >= (cfg.noise ?? (s.scenario === 5 ? 0.35 : 0)),
     ),
@@ -177,12 +192,52 @@ export function step(s, type, model, cfg = {}) {
     plan = decide(o, type, model, cfg),
     ms = performance.now() - start;
   let risk = o.fleet.some((a) => dist(a.p, plan.q) <= 1),
-    stop = cfg.safe && risk && plan.q !== s.p;
+    moving = plan.q !== s.p,
+    slow = s.t % (cfg.period ?? 1) !== 0,
+    worker = [...s.workers].some((p) => dist(p, plan.q) <= 1),
+    zone = s.zones.has(plan.q),
+    uncertain = plan.future?.[0].some(
+      (a) => a.u > 0.2 && dist(a.p, plan.q) <= 2,
+    ),
+    emergency = cfg.safe && moving && (worker || risk),
+    review =
+      cfg.interactive &&
+      cfg.safe &&
+      moving &&
+      !slow &&
+      !emergency &&
+      (zone || uncertain),
+    rule = slow
+      ? "Speed limit"
+      : worker
+        ? "Worker buffer"
+        : risk
+          ? "Traffic within one cell"
+          : zone
+            ? "Restricted access"
+            : uncertain
+              ? "Uncertain traffic"
+              : "Clear",
+    stop = slow || emergency || (review && cfg.response !== "Approve");
+  if (review && !cfg.response && !cfg.preview) return { rule, q: plan.q };
+  s.denied =
+    (review && cfg.response === "Reject") || (emergency && worker)
+      ? [plan.q]
+      : [];
+  const decision = slow
+    ? "Pace"
+    : emergency
+      ? "Hold"
+      : review
+        ? (cfg.response ?? "Pending")
+        : "Allow";
   let q = stop ? s.p : plan.q,
     next = advance(s, r);
   let collision = next.some(
     (a, i) => a.p === q || (a.p === s.p && s.fleet[i].p === q),
   );
+  s.energy = q === 170 ? 100 : s.energy - Number(q !== s.p);
+  if (q === 170) s.charging = false;
   s.t++;
   s.loaded ||= q === s.pick;
   s.status = collision
@@ -204,8 +259,12 @@ export function step(s, type, model, cfg = {}) {
     from: s.p,
     proposed: plan.q,
     risk,
-    rule: "Traffic within one cell",
-    decision: stop ? "Hold" : "Allow",
+    rule,
+    decision,
+    zone,
+    worker,
+    safety: !!cfg.safe,
+    violation: s.zones.has(q) && decision !== "Approve" && q !== s.p,
     actual: q,
     outcome: s.status,
     error: err?.length ? err.reduce((a, b) => a + b) / err.length : null,
@@ -215,3 +274,10 @@ export function step(s, type, model, cfg = {}) {
   s.trail.push(q);
 }
 export { forecast, advance };
+
+export function connected(s) {
+  let blocked = new Set([...s.walls, ...s.workers]);
+  let reachable = new Set([s.p]);
+  for (let p of reachable) for (let q of options(p, blocked)) reachable.add(q);
+  return [s.pick, s.goal, 170].every((q) => reachable.has(q));
+}

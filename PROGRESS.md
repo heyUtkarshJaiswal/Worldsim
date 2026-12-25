@@ -1,7 +1,9 @@
-# v0.1.0 · private prototype review
+# v0.2.0 · private review
 
-Implemented seeded warehouse, three controllers, Python training, matched benchmark, live inference, comparison, replay, error overlay, failure preset, safety hold, downloadable audit and results, report and presentation drafts. Verified in Chromium and Node.
+Implemented drag editing with station connectivity checks, stationary workers, restricted zones, independent movement cadence, charging waypoint, supervisor approval and rejection with replanning, worker and traffic stops, and uncertainty review. Updated warehouse graphics and motion. Added matched dropout sweeps, persistence control, calibration and resource profiling. See REPORT.md for measured findings.
 
-Remaining work includes drag editing, independent robot speed, restricted zones and workers, human approval workflow, richer safety rules, calibration and noise sweeps, resource profiling, additional mobile and Safari tests and verified personal links. A charging tile is visual only. Traffic follows independent lanes. Manual edits can make delivery impossible. Only forecasted vehicles appear in the predicted view. The comparison shares controls. No certification.
+Validated 10 Node tests and Chromium at widths 320, 390, 768 and 1440. Playwright WebKit download failed with HTTP 403. Safari on macOS and iOS remains unverified.
 
-Keep repository private and Pages disabled until Utkarsh confirms satisfaction and authorises release.
+Scope limits include independent horizontal vehicle lanes, stationary workers, idealised battery, and synchronous grid collisions. Predicted view represents visible traffic. Safety holds can still lead to collisions. Interactive controls are outside the original automated benchmark. No certification.
+
+Release checklist: keep private and Pages disabled until Utkarsh approves. Before publication, remind Utkarsh to provide LinkedIn and portfolio URLs. Leave both blank until supplied. Test Safari before release.
